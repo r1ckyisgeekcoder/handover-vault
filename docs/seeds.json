@@ -1,0 +1,5 @@
+[
+  {"id":"registration","title":"Registration desk","event":"Build Day","audience":"team","lesson":"Two registration queues shared one laptop, so volunteers took turns checking people in.","advice":"Arrange one laptop per queue and test both devices before doors open."},
+  {"id":"venue","title":"Venue approval","event":"Build Day","audience":"team","lesson":"The booking request arrived after the faculty review window.","advice":"Send the venue request to the faculty coordinator ten days before the event."},
+  {"id":"sponsor","title":"Sponsor follow-up","event":"Build Day","audience":"lead","lesson":"The partner asked for the event plan before agreeing to meet.","advice":"Send a one-page event proposal before scheduling the sponsor meeting."}
+]
