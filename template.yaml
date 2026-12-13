@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Handover Vault private API and web application
+Parameters:
+  NotesBucket:
+    Type: String
+    Description: Existing private S3 bucket in this region
+  LeadKey:
+    Type: String
+    MinLength: 20
+    NoEcho: true
+  MemberKey:
+    Type: String
+    MinLength: 20
+    NoEcho: true
+Resources:
+  Vault:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: .
+      Handler: app.handler
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          NOTES_BUCKET: !Ref NotesBucket
+          LEAD_KEY: !Ref LeadKey
+          MEMBER_KEY: !Ref MemberKey
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::${NotesBucket}'
+              Condition:
+                StringLike:
+                  s3:prefix: 'handovers/*'
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::${NotesBucket}/handovers/*'
+      Events:
+        Root:
+          Type: HttpApi
+          Properties: {Path: /, Method: GET}
+        Routes:
+          Type: HttpApi
+          Properties: {Path: '/{proxy+}', Method: ANY}
+Outputs:
+  Website:
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/'
