@@ -23,9 +23,29 @@ label{display:block;margin:15px 0 6px}input,textarea{width:100%;background:#0d15
 article{border-top:1px solid var(--edge);padding:18px 0 3px;margin-top:17px}article p{margin:.5em 0}summary{cursor:pointer;color:var(--lime);width:fit-content}details[open]{border-left:2px solid #697c69;padding-left:13px}#message:empty{display:none}#message{color:var(--lime)}[hidden]{display:none!important}button:disabled{opacity:.55}
 @media(max-width:640px){header{min-height:70px;flex-wrap:wrap;padding-block:12px;gap:6px}.brand{font-size:17px}#account label{position:absolute;clip-path:inset(50%)}#account select{max-width:160px}.hero{min-height:230px}.heroText{max-width:68%}.art{right:0;width:30%}.stack{width:92px}.sub{font-size:.79rem}.searchline{flex-wrap:wrap}.searchline input{flex-basis:100%}.searchline button{width:100%}#nav{gap:5px}#nav button{font-size:.82rem;padding:8px 11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* The hero is a perspective stage. Each plate keeps its own depth. */
+.hero{--px:74%;--py:46%;--yaw:0deg;--pitch:0deg;--shine:0}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(300px circle at var(--px) var(--py),#a3f5ce30,transparent 80%);opacity:var(--shine);transition:opacity .35s}
+.art{pointer-events:auto;border:0;background:transparent;color:var(--lime);padding:0;border-radius:20px;cursor:crosshair;touch-action:pan-y}
+.art:hover,.art:active{background:transparent;transform:none}.art:focus-visible{outline-offset:-7px}
+.art:before,.art:after{content:"";pointer-events:none;position:absolute;width:78%;height:36%;border:1px solid #a9d9bc40;border-radius:50%;transform:rotate(-19deg);transition:scale .7s,border-color .7s}
+.art:after{width:66%;height:45%;transform:rotate(24deg);border-style:dashed;border-color:#a5aaf633}
+.art[aria-pressed=true]:before{scale:1.12;border-color:#c8f7a98c}
+.rig{width:clamp(115px,15vw,176px);aspect-ratio:1;position:relative;transform-style:preserve-3d;transform:rotateY(var(--yaw)) rotateX(var(--pitch))}
+.rig .stack{width:100%;height:100%}.plate{transition:transform .75s cubic-bezier(.2,.75,.15,1)}
+.plate:nth-child(1){--spread:-22px;--fan:-12deg}.plate:nth-child(2){--spread:-7px;--fan:-4deg}.plate:nth-child(3){--spread:7px;--fan:4deg}.plate:nth-child(4){--spread:22px;--fan:12deg}
+.art[aria-pressed=true] .plate{transform:translateZ(calc(var(--z) + var(--spread))) rotateZ(var(--fan))}
+.art .plate:last-child:after{content:"";position:absolute;inset:32%;border:2px solid #243d37;outline:1px solid #ecffb38a;outline-offset:6px;border-radius:24%;background:linear-gradient(135deg,#dbf3b0,#8abdb2);box-shadow:0 5px 0 #597e74}
+.art .hint{position:absolute;bottom:8px;padding:3px 9px;border:1px solid #839e954d;border-radius:20px;color:#d0e3d3;font:500 .75rem/1.5 system-ui;background:#111b18cc}
+.cursor-halo{display:none}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+.hero .cursor-halo{display:block;position:absolute;pointer-events:none;z-index:3;left:var(--px);top:var(--py);width:32px;height:32px;margin:-16px;border:1px solid #dbffc591;border-radius:50%;opacity:var(--shine);transition:opacity .25s}
+}
+@media(max-width:640px){.art{right:1%;width:31%}.rig{width:clamp(65px,15vw,100px)}.art .hint{font-size:.65rem;bottom:12px}}
+@media(prefers-reduced-motion:reduce){.rig{transform:none}.hero:after{display:none}}
 </style><body>
 <header><strong class="brand"><span class="mark" aria-hidden="true"></span>Handover Vault</strong><div id="account"></div></header>
-<main><div class="hero"><div class="heroText"><span class="club">Campus Builders Club</span><h1>The club<br><em>handbook.</em></h1><p id="mode" class="sub"></p></div><div class="art" aria-hidden="true"><div class="stack"><i class="plate"></i><i class="plate"></i><i class="plate"></i><i class="plate"></i></div></div></div>
+<main><div class="hero"><div class="heroText"><span class="club">Campus Builders Club</span><h1>The club<br><em>handbook.</em></h1><p id="mode" class="sub"></p></div><button class="art" type="button" aria-label="Spread archive layers" aria-pressed="false"><span class="rig" aria-hidden="true"><span class="stack" style="display:block"><i class="plate"></i><i class="plate"></i><i class="plate"></i><i class="plate"></i></span></span><span class="hint">Explore layers</span></button><span class="cursor-halo" aria-hidden="true"></span></div>
 <nav id="nav" aria-label="Handbook views"></nav><p id="message" role="status"></p><section id="work" hidden></section></main>
 <script type="module">
 import {rank, validNote, cutoff} from './search.mjs';
@@ -55,5 +75,51 @@ function render(){if(ended()){closeDemo();return}const nav=$('#nav'),w=$('#work'
 }
 async function start(){if(ended())return closeDemo();const a=$('#account');$('#mode').textContent=cloud?'Private AWS workspace':'Public practice demo · Fictional notes saved in this browser';
  if(cloud){a.innerHTML='<form><label for="token">Club access key</label><input type="password" id="token" required autocomplete="off"><button class="primary field">Open handbook</button></form>';a.querySelector('form').onsubmit=async e=>{e.preventDefault();token=$('#token').value;try{await load();a.replaceChildren(el('strong','Signed in as '+role+' '));const b=el('button','Sign out');b.onclick=()=>location.reload();a.append(b);$("#message").textContent=""}catch(err){$("#message").textContent=err.message}}}else{const r=await fetch('./seeds.json');if(!r.ok)throw Error('Sample notes unavailable');seeds=await r.json();a.innerHTML='<label for="role">Practice role</label><select id="role"><option value="volunteer">Incoming volunteer</option><option value="lead">Outgoing lead</option></select>';$('#role').onchange=async()=>{role=$('#role').value;$('#message').textContent='';await load()};await load()}}
+// Animate only while the pointer position is settling.
+function wireVaultArtwork() {
+  const hero = document.querySelector('.hero');
+  const art = hero.querySelector('.art');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let targetX = 0, targetY = 0, x = 0, y = 0, frame = 0;
+  function settle() {
+    x += (targetX - x) * 0.18;
+    y += (targetY - y) * 0.18;
+    hero.style.setProperty('--yaw', (x * 23).toFixed(2) + 'deg');
+    hero.style.setProperty('--pitch', (-y * 13).toFixed(2) + 'deg');
+    frame = Math.max(Math.abs(targetX - x), Math.abs(targetY - y)) > 0.001
+      ? requestAnimationFrame(settle) : 0;
+  }
+  function tilt(nextX, nextY) {
+    targetX = nextX;
+    targetY = nextY;
+    if (!frame && !motion.matches) frame = requestAnimationFrame(settle);
+  }
+  function point(event) {
+    if (motion.matches || !event.isPrimary) return;
+    const bounds = hero.getBoundingClientRect();
+    const u = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    const v = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    hero.style.setProperty('--px', (u * 100) + '%');
+    hero.style.setProperty('--py', (v * 100) + '%');
+    hero.style.setProperty('--shine', '1');
+    tilt(2 * u - 1, 2 * v - 1);
+  }
+  function rest() {
+    hero.style.setProperty('--shine', '0');
+    tilt(0, 0);
+  }
+  hero.addEventListener('pointermove', point, {passive:true});
+  hero.addEventListener('pointerdown', point, {passive:true});
+  hero.addEventListener('pointerleave', rest);
+  hero.addEventListener('pointercancel', rest);
+  hero.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') rest(); });
+  art.addEventListener('click', () => {
+    const expanded = art.getAttribute('aria-pressed') !== 'true';
+    art.setAttribute('aria-pressed', String(expanded));
+    art.querySelector('.hint').textContent = expanded ? 'Stack layers' : 'Explore layers';
+  });
+}
+wireVaultArtwork();
+
 start().catch(e=>$('#message').textContent=e.message);setInterval(()=>{if(ended())closeDemo()},10000);
 </script></html>
